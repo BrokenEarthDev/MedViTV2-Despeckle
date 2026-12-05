@@ -1,0 +1,23 @@
+# Dependencies for the despeckling project (on top of MedViTV2's own code).
+# On Google Colab, torch, torchvision, numpy, scipy, scikit-learn, scikit-image, pandas,
+# matplotlib and opencv are preinstalled, so pip only adds the missing packages.
+torch>=2.1
+torchvision
+numpy
+scipy
+scikit-learn
+scikit-image
+pandas
+matplotlib
+opencv-python-headless
+medmnist==3.0.2
+timm>=0.9
+einops
+pyyaml
+gdown>=5.0
+grad-cam>=1.5
+pytest
+# medmnistc must be installed separately WITHOUT dependencies, because its metadata pins
+# old versions of scikit-image and medmnist:
+#   pip install --no-deps medmnistc==0.1.0
+# NATTEN is NOT needed: the default model code (impl: legacy-torch) is pure PyTorch.

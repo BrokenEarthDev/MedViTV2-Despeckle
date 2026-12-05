@@ -1,0 +1,128 @@
+{
+  "breastmnist": {
+    "median": {
+      "blind": "median_k3",
+      "oracle": {
+        "1": "median_k3",
+        "2": "median_k3",
+        "3": "median_k3",
+        "4": "median_k3",
+        "5": "median_k3"
+      }
+    },
+    "nlm_g0": {
+      "blind": "nlm_g0_b0.5",
+      "oracle": {
+        "1": "nlm_g0_b0.5",
+        "2": "nlm_g0_b0.25",
+        "3": "nlm_g0_b0.5",
+        "4": "nlm_g0_b0.5",
+        "5": "nlm_g0_b0.5"
+      }
+    },
+    "nlm_g0.5": {
+      "blind": "nlm_g0.5_b0.5",
+      "oracle": {
+        "1": "nlm_g0.5_b0.5",
+        "2": "nlm_g0.5_b0.5",
+        "3": "nlm_g0.5_b0.5",
+        "4": "nlm_g0.5_b0.5",
+        "5": "nlm_g0.5_b0.5"
+      }
+    },
+    "nlm_g1": {
+      "blind": "nlm_g1_b0.25",
+      "oracle": {
+        "1": "nlm_g1_b0.5",
+        "2": "nlm_g1_b0.5",
+        "3": "nlm_g1_b0.5",
+        "4": "nlm_g1_b0.25",
+        "5": "nlm_g1_b0.25"
+      }
+    }
+  },
+  "octmnist": {
+    "median": {
+      "blind": "median_k3",
+      "oracle": {
+        "1": "median_k3",
+        "2": "median_k3",
+        "3": "median_k3",
+        "4": "median_k7",
+        "5": "median_k3"
+      }
+    },
+    "nlm_g0": {
+      "blind": "nlm_g0_b0.25",
+      "oracle": {
+        "1": "nlm_g0_b0.5",
+        "2": "nlm_g0_b0.25",
+        "3": "nlm_g0_b0.25",
+        "4": "nlm_g0_b0.25",
+        "5": "nlm_g0_b0.25"
+      }
+    },
+    "nlm_g0.5": {
+      "blind": "nlm_g0.5_b0.25",
+      "oracle": {
+        "1": "nlm_g0.5_b0.25",
+        "2": "nlm_g0.5_b0.25",
+        "3": "nlm_g0.5_b0.5",
+        "4": "nlm_g0.5_b0.25",
+        "5": "nlm_g0.5_b0.25"
+      }
+    },
+    "nlm_g1": {
+      "blind": "nlm_g1_b0.25",
+      "oracle": {
+        "1": "nlm_g1_b0.25",
+        "2": "nlm_g1_b0.25",
+        "3": "nlm_g1_b0.25",
+        "4": "nlm_g1_b0.25",
+        "5": "nlm_g1_b0.25"
+      }
+    }
+  },
+  "pneumoniamnist": {
+    "median": {
+      "blind": "median_k7",
+      "oracle": {
+        "1": "median_k7",
+        "2": "median_k7",
+        "3": "median_k5",
+        "4": "median_k7",
+        "5": "median_k7"
+      }
+    },
+    "nlm_g0": {
+      "blind": "nlm_g0_b1.5",
+      "oracle": {
+        "1": "nlm_g0_b1.5",
+        "2": "nlm_g0_b1.5",
+        "3": "nlm_g0_b1",
+        "4": "nlm_g0_b1.5",
+        "5": "nlm_g0_b4"
+      }
+    },
+    "nlm_g0.5": {
+      "blind": "nlm_g0.5_b1.5",
+      "oracle": {
+        "1": "nlm_g0.5_b1.5",
+        "2": "nlm_g0.5_b1.5",
+        "3": "nlm_g0.5_b0.75",
+        "4": "nlm_g0.5_b1.5",
+        "5": "nlm_g0.5_b4"
+      }
+    },
+    "nlm_g1": {
+      "blind": "nlm_g1_b1.5",
+      "oracle": {
+        "1": "nlm_g1_b1.5",
+        "2": "nlm_g1_b1.5",
+        "3": "nlm_g1_b1.5",
+        "4": "nlm_g1_b0.5",
+        "5": "nlm_g1_b0.75"
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+checkpoints_pth/
+*.pth
+results/preds/
+results_synthetic/
+MedViT_legacy.py

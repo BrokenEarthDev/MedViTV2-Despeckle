@@ -1,0 +1,46 @@
+# Experiment configuration. Every script reads this file (override with --config).
+# These are the settings used for the reported results. Seeds, validation size and the beta grid
+# were sized so that tuning and evaluation fit in one Google Colab T4 session (about 2 hours).
+
+data_root: ./data                 # MedMNIST+ downloads (224x224)
+checkpoint_dir: ./checkpoints_pth # released MedViTV2 weights (downloaded by the scripts)
+results_dir: ./results            # predictions, summaries, tables, figures
+
+model:
+  name: MedViT_small
+  impl: legacy-torch   # legacy-torch | legacy-natten | current  (see README, "Which model code?")
+  batch_size: 64
+  amp: true            # fp16 autocast for the classifier on GPU
+
+datasets: [breastmnist, octmnist, pneumoniamnist]
+
+corruption:
+  name: speckle_noise
+  severities: [1, 2, 3, 4, 5]     # MedMNIST-C levels; severity 0 = clean is always added
+  val_seeds: [0, 1]               # noise repeats used for tuning
+  test_seeds: [0, 1, 2]           # noise repeats used for the final evaluation
+
+tuning:
+  val_max_images: 200             # stratified validation subset per dataset (BreastMNIST has 78)
+  subset_seed: 0
+  objective: acc                  # selection metric; ties broken by AUC, then by the weaker filter
+
+filters:
+  median:
+    k: [3, 5, 7]
+  nlm:
+    gammas: [0.0, 0.5, 1.0]       # 0 = standard NL-means; 0.5 = Coupé et al. default; 1 = matches MedMNIST-C speckle
+    beta: [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 4.0]   # h = beta * h_ref(gamma)
+    h_ref: {v_ref: 100.0, sigma_ref: 0.2}
+    search_radius: 5              # M = 5  -> 11x11 search window (paper, phantom experiments)
+    patch_radius: 2               # alpha = 2 -> 5x5 blocks (paper, phantom experiments)
+    mu1: 0.6                      # block preselection (paper, real-data value)
+    eps: 1.0
+    aggregation: block            # blockwise restoration as in the paper
+    self_weight: max
+
+analysis:
+  n_boot: 2000
+  ladder: [none, median, nlm_g0, nlm_g0.5]   # main comparison: each step adds noise-model knowledge
+  ablation: [nlm_g0, nlm_g0.5, nlm_g1]       # gamma ablation
+  example_severity: 3

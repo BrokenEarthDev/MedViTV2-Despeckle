@@ -1,127 +1,149 @@
-[![Paper](https://img.shields.io/badge/arXiv-Paper-<COLOR>.svg)](https://arxiv.org/abs/2502.13693)
-[![Paper](https://img.shields.io/badge/Elsevier-ASOC-blue)](https://doi.org/10.1016/j.asoc.2025.114045)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Omid-Nejati/MedViTV2/blob/main/Tutorials/Evaluation.ipynb)
+# Can Classical Despeckling Protect a Modern Classifier?
+### Bayesian NL-means as a front-end for MedViTV2
 
-<div align="center">
-  <h1 style="font-family: Arial;">MedViT</h1>
-  <h3>MedViTV2: Medical Image Classification with KAN-Integrated Transformers and Dilated Neighborhood Attention</h3>
-</div>
+ELEC 6661 (Medical Image Processing), Concordia University, Fall 2026 — final project by Karim Eldahshan.
 
+This repository is a fork of **[MedViTV2](https://github.com/IMPACT-L/MedViTV2)** (Manzari et al., *Applied Soft Computing*, 2025).
+The original README is kept as [`README_MedViTV2.md`](README_MedViTV2.md); all original code, history and the MIT licence are preserved.
+Everything added by this project lives in `despeckle/`, `scripts/`, `tests/`, `configs/` and `notebooks/`.
 
-<div align="center">
-  <img src="https://github.com/Omid-Nejati/MedViT-V2/blob/main/Fig/cover.jpg" alt="figure4" width="40%" />
-</div>
+**Main deliverable:** [`notebooks/MedViTV2_Despeckling.ipynb`](notebooks/MedViTV2_Despeckling.ipynb) ([open in Google Colab](https://colab.research.google.com/github/BrokenEarthDev/MedViTV2-Despeckle/blob/main/notebooks/MedViTV2_Despeckling.ipynb)). It contains the Abstract, Proposed Modifications, Experimental Results and Discussion, and runs every step below.
 
-## 🔥 News 
-- **[2025.08.27]** We have released the pre-trained weights.
-- **[2025.10.06]** Our paper accepted for publication in Applied Soft Computing.
-## Train & Test --- Prepare data
-To **train or evaluate** MedViT models on **17 medical datasets**, follow this ["Evaluation"](https://github.com/Omid-Nejati/MedViTV2/blob/main/Tutorials/Evaluation.ipynb). 
+---
 
-**Important:** This code also supports training **all TIMM models**.
-## Introduction
-<div align="justify">
-Convolutional networks, transformers, hybrid models, and Mamba-based architectures have shown strong performance in medical image classification but are typically designed for clean, labeled data. Real-world clinical datasets, however, often contain corruptions arising from multi-center studies and variations in imaging equipment. To address this, we introduce the Medical Vision Transformer (MedViTV2), the first architecture to integrate Kolmogorov–Arnold Network (KAN) layers into a transformer for generalized medical image classification. We design an efficient KAN block to lower computational cost while improving accuracy over the original MedViT. To overcome scaling fragility, we propose Dilated Neighborhood Attention (DiNA), an adaptation of fused dot-product attention that expands receptive fields and mitigates feature collapse. Additionally, a hierarchical hybrid strategy balances local and global feature perception through efficient stacking of Local and Global Feature Perception blocks. Evaluated on 17 classification and 12 corrupted datasets, MedViTV2 achieved state-of-the-art performance in 27 of 29 benchmarks, improving efficiency by 44% and boosting accuracy by 4.6% on MedMNIST, 5.8% on NonMNIST, and 13.4% on MedMNIST-C.
-</div>
+## What the project does
 
-<div style="text-align: center">
-<img src="https://github.com/Omid-Nejati/MedViT-V2/blob/main/Fig/ACC.png" title="MedViT-S" height="60%" width="60%">
-</div>
-Figure 1. Comparison between MedViTs (V1 and V2), MedMamba, and the baseline ResNets, in terms of Average
-Accuracy vs. FLOPs trade-off over all MedMNIST datasets. MedViTV2-T/S/L significantly improves average accu-
-racy by 2.6%, 2.5%, and 4.6%, respectively, compared to MedViTV1-T/S/L.</center>
+Speckle is the dominant noise in ultrasound and OCT, and MedViTV2 is evaluated on speckle-corrupted images in MedMNIST-C. We implement the speckle filter of **Coupé et al., "Nonlocal means-based speckle filtering for ultrasound images", IEEE TIP 2009** (one of the course's listed papers) as a GPU filter, put it in front of the **frozen, released** MedViTV2 classifier, and ask:
 
-## Overview
+* **H1.** At high noise, does Bayesian NL-means beat standard NL-means, which beats a median filter?
+* **H2.** Does filtering work best when the noise-model exponent γ matches the corruption (γ = 1 for MedMNIST-C speckle)?
+* **H3.** Beyond a certain filtering strength, do gains in PSNR/SSIM stop translating into gains in accuracy?
 
-<div style="text-align: center">
-<img src="https://github.com/Omid-Nejati/MedViT-V2/blob/main/Fig/structure.png" title="MedViT-S" height="75%" width="75%">
-</div>
-Figure 2. Overall architecture of the proposed Medical Vision Transformer (MedViTV2).</center>
+**Comparison (each step adds one piece of noise-model knowledge):** no filter → median → standard NL-means (γ = 0, Gaussian model) → Bayesian NL-means (γ = 0.5, the paper's setting). **Ablation:** γ ∈ {0, 0.5, 1} and the filtering strength h.
 
-## Visual Examples
-You can find a tutorial for visualizing the Grad-CAM heatmap of MedViT in this repository ["visualize"](https://github.com/Omid-Nejati/MedViTV2/blob/main/Tutorials/Visualization.ipynb).
-<br><br>
-![MedViT-V](https://github.com/Omid-Nejati/MedViT-V2/blob/main/Fig/visualize.png)
-<center>Figure 3. Grad-Cam heatmap visualization. We present heatmaps generated from the last three layers of MedViTV1-
-T, MedViTV2-T, MedViTV1-L, and MedViTV2-L, respectively. Specifically, we utilize the final GFP, LGP, and
-normalization layers in these models to produce the heatmaps using Grad-CAM.</center>
+**Data:** BreastMNIST (ultrasound) and OCTMNIST (OCT), plus PneumoniaMNIST (X-ray) as a control, at 224×224 with the official splits; speckle from the official `medmnistc` package at severities 1–5. BreastMNIST is derived from the BUSI dataset, so its *clean* images already contain real scanner speckle: filtering them is a real-speckle test.
 
-## Usage
-First, clone the repository locally:
-```
-git clone https://github.com/whai362/PVT.git](https://github.com/Omid-Nejati/MedViTV2.git
-cd MedViTV2
-```
-Install PyTorch 2.5
-```
-pip install torch==2.5.0 torchvision==0.20.0 torchaudio==2.5.0 --index-url https://download.pytorch.org/whl/cu124
-```
-Then, install natten 0.17.3
-```
-pip install natten==0.17.3+torch250cu124 -f https://shi-labs.com/natten/wheels/
-```
-Also, install requirements
-```
-pip install -r requirements.txt
-```
-## Training
-To train MedViT-small on breastMNIST on a single gpu for 100 epochs run:
-```
-python main.py --model_name 'MedViT_small' --dataset 'breastmnist' --pretrained False
+**Protocol:** reproduce the baseline first; tune every filter with the same grid on the validation split; report a *blind* setting (one setting for all severities, the honest headline) and an *oracle* setting (tuned per severity, as if the noise level were known); measure the effect on clean images; repeat every corruption with 3 noise seeds; compare methods with a paired image bootstrap (Holm-corrected), McNemar's test and DeLong's test. The test split is used only for the final evaluation.
+
+---
+
+## Results
+
+Blind-tuned filters on the test split: mean accuracy (%) over speckle severities 1–5 and three noise seeds. 95% confidence intervals, paired tests and all figures are in the notebook and in [`results/analysis/`](results/analysis/).
+
+| Dataset | Clean, no filter | Speckle, no filter | Median | NL-means (γ = 0) | Bayesian NL-means (γ = 0.5) | γ = 1 (ablation) |
+|---|---|---|---|---|---|---|
+| BreastMNIST (ultrasound) | 89.7 | 81.8 | 73.9 | **87.6** | 85.8 | 87.1 |
+| OCTMNIST (OCT) | 95.6 | 54.6 | 62.4 | **71.9** | 71.5 | 67.3 |
+| PneumoniaMNIST (X-ray, control) | 97.9 | 66.8 | **95.0** | 92.8 | 92.7 | 92.8 |
+
+* **Filtering recovers accuracy.** The best blind filter gains 17.3 points on OCTMNIST and 28.2 on PneumoniaMNIST, both significant after Holm correction. On BreastMNIST, NL-means gains 5.8 points, which is not significant after correction, while its AUC gain of 13.5 points is.
+* **H1 is not supported.** NL-means beats the median filter on ultrasound and OCT, but Bayesian NL-means (γ = 0.5) is never more accurate than standard NL-means, and the median filter is best on X-ray.
+* **H2 is not supported.** The matched γ = 1 is never the best setting and is 4.5 points worse than γ = 0 on OCTMNIST.
+* **H3 is supported on OCTMNIST.** The rank correlation between PSNR and accuracy across filter settings falls from 0.84 at severity 1 to −0.27 at severity 5, and the classifier prefers lighter smoothing than the setting with the best PSNR.
+* **Filtering clean images costs accuracy** (2.7 to 7.7 points), so the filter should run only when speckle is present.
+
+![Accuracy vs. speckle severity](results/analysis/fig1_acc_vs_severity.png)
+
+---
+
+## Quick start (Google Colab, GPU runtime)
+
+1. Open the notebook in Colab: [colab.research.google.com/github/BrokenEarthDev/MedViTV2-Despeckle/…/MedViTV2_Despeckling.ipynb](https://colab.research.google.com/github/BrokenEarthDev/MedViTV2-Despeckle/blob/main/notebooks/MedViTV2_Despeckling.ipynb).
+2. *Runtime → Change runtime type → T4 GPU*, then *Run all*. The first code cells clone this repository and install the dependencies.
+3. Results are written to Google Drive (optional), so a disconnected session resumes where it stopped.
+
+Run time on a Colab T4 with the settings in `configs/default.yaml`: about 2 hours for tuning, test evaluation, analysis and Grad-CAM, plus about 30 minutes for the first download of OCTMNIST at 224×224 (a multi-GB file). Every step resumes from saved predictions.
+
+## Local install
+
+```bash
+pip install -r requirements-despeckle.txt
+pip install --no-deps medmnistc==0.1.0      # its metadata pins old scikit-image/medmnist versions
+python -m pytest -q tests                    # 31 tests, ~10 s on CPU
 ```
 
-## 📊 Performance Overview
-Below is the performance summary of MedViT on various medical imaging datasets.  
-🔹 **Model weights are available now.**  
+## Running the experiments
 
-| **Dataset** | **Task** | **MedViTV2-tiny (%)** |**MedViTV2-small (%)** |**MedViTV2-base (%)** |**MedViTV2-large (%)** |
-|:-----------:|:--------:|:-----------------------:|:------------------:|:---------------------:|:-----------------------:|
-| **[ChestMNIST](https://medmnist.com/)** | Multi-Class (14) | 96.3 ([model](https://drive.google.com/file/d/1j7HVQZ66_nbLuHepiYDfNJZURcJyyH66/view?usp=drive_link))| 96.4 ([model](https://drive.google.com/file/d/1TFtUYEqckZsa0oF7hlh5ixD9mLRXAEYv/view?usp=drive_link))| 96.4 ([model](https://drive.google.com/file/d/1biyIHSd6V4aSIz0rlhxj3OzQXql-8WzT/view?usp=drive_link))| 96.7 ([model](https://drive.google.com/file/d/1ecn2TZNGt0L3FXkaNgMqkFuU3bvh0YWr/view?usp=sharing))| 
-| **[PathMNIST](https://medmnist.com/)** | Multi-Class (9) | 95.9 ([model](https://drive.google.com/file/d/1bD3fxpxzlbP3SuC8EDV3oZuBYhs5XpOl/view?usp=drive_link))| 96.5 ([model](https://drive.google.com/file/d/1Q09QdkwSLtb-au_3ip7vYzxo_VKvOyby/view?usp=drive_link))| 97.0 ([model](https://drive.google.com/file/d/1WazBW35P2sD3nnnSkuC9cjQAMH-PAICi/view?usp=drive_link))| 97.7 ([model](https://drive.google.com/file/d/1imY08j2tiBEsQAN_Du9-Ve1AdUeBmiVU/view?usp=sharing))| 
-| **[DermaMNIST](https://medmnist.com/)** | Multi-Class (7) | 78.1 ([model](https://drive.google.com/file/d/1kFsxcB0L6S_WiEayDdyFoviXw8QInT71/view?usp=drive_link))| 79.2 ([model](https://drive.google.com/file/d/1b3MC7O-AeMaUeOwhcUE0NcKfInJeRMAL/view?usp=drive_link))| 80.8 ([model](https://drive.google.com/file/d/11nsf8LeQc_yZAwozXUul8jgYvLzKjeed/view?usp=drive_link))| 81.7 ([model](https://drive.google.com/file/d/1j-39VrzQII8Rgsi8htUNCrIiWJWx1LFM/view?usp=sharing))|
-| **[OCTMNIST](https://medmnist.com/)** | Multi-Class (4) | 92.7 ([model](https://drive.google.com/file/d/1hNoTKG9R4QLqgeT77CVBM2WJ0Qgtgzfv/view?usp=drive_link))| 94.2 ([model](https://drive.google.com/file/d/1LyDzhY3dyutYp-Z1-uxCTpKEHwHTDPQ1/view?usp=drive_link))| 94.4 ([model](https://drive.google.com/file/d/1g7rStUsAqiXLKpt1QSULbzNSgG_madW0/view?usp=drive_link))| 95.2 ([model](https://drive.google.com/file/d/14pWK-8dXX9tw9LiCRuOlVJ_njg9JXrGR/view?usp=sharing))|
-| **[PneumoniaMNIST](https://medmnist.com/)** | Multi-Class (2) | 95.1 ([model](https://drive.google.com/file/d/1EJmHGtmYqNhNlnEKpcKMUBieOaZbGFXg/view?usp=drive_link))| 96.5 ([model](https://drive.google.com/file/d/1z-NpuR-U4irhfHV5pF6w2Da5kvfdNsoE/view?usp=drive_link))| 96.9 ([model](https://drive.google.com/file/d/19IRSskO1TtVwCMzIs6NsKtVqec2aqEeb/view?usp=drive_link))| 97.3 ([model](https://drive.google.com/file/d/1oYzejaGw7UuYMXibzeP922kEgW3hio7A/view?usp=sharing))|
-| **[RetinaMNIST](https://medmnist.com/)** | Multi-Class (5) | 54.7 ([model](https://drive.google.com/file/d/1rZd94-OoSZwJam8PcX53gNPPc-4FK4z-/view?usp=drive_link))| 56.2 ([model](https://drive.google.com/file/d/1gKl5LV05kUxJcR39NZckklBItND3l5tB/view?usp=drive_link))| 57.5 ([model](https://drive.google.com/file/d/1so0GEW1i6yUMc5kN5pHxqz-rf_7uagRU/view?usp=drive_link))| 57.8 ([model](https://drive.google.com/file/d/1bCwYBSsINop_JpZFDK29zsICJxRl3D0l/view?usp=sharing))|
-| **[BreastMNIST](https://medmnist.com/)** | Multi-Class (2) | 88.2 ([model](https://drive.google.com/file/d/1vJAKCWTZIU3Q5gdY4Zu4k9RCzlwV1ZlY/view?usp=drive_link))| 89.5 ([model](https://drive.google.com/file/d/1VL8-ZJ1KhCZY0CELyfaP6gHZCfqRRhkf/view?usp=drive_link))| 90.4 ([model](https://drive.google.com/file/d/1T8ShD9Wcxo8tCxCKsySZ2g7XZnisIo7v/view?usp=sharing))| 91.0 ([model](https://drive.google.com/file/d/1_e11jiGdy03fDokWqIq-uLQePSLuX4RZ/view?usp=drive_link))|
-| **[BloodMNIST](https://medmnist.com/)** | Multi-Class (8) | 97.9 ([model](https://drive.google.com/file/d/1v5-TyJTY14ZA4A5_3SYvfszSO_YGbBUQ/view?usp=drive_link))| 98.5 ([model](https://drive.google.com/file/d/1gn96VohPPlqsN_98ZNUwcFTNZ3wahBOt/view?usp=drive_link))| 98.5 ([model](https://drive.google.com/file/d/1gn96VohPPlqsN_98ZNUwcFTNZ3wahBOt/view?usp=sharing))| 98.7 ([model](https://drive.google.com/file/d/1NSNDOWuOOruGX3NSbEzh8N1_WqXjuwKj/view?usp=drive_link))|
-| **[TissueMNIST](https://medmnist.com/)** | Multi-Class (8) | 69.9 ([model](https://drive.google.com/file/d/1n3hcdWLDU3v7YmenHXrFV91Qu6-lCAMO/view?usp=drive_link))| 70.5 ([model](https://drive.google.com/file/d/1xZ8w-ZSJnP0CLUkyPwz982Ua9LSE6Fv8/view?usp=drive_link))| 71.1 ([model](https://drive.google.com/file/d/1fdCAKKxVKFSyC6rgXdxy46J39CormgLM/view?usp=drive_link))| 71.6 ([model](https://drive.google.com/file/d/1Fgi-JSiyw6qKhI1HiJ_O8-tZACrXeH_C/view?usp=sharing))|
-| **[OrganAMNIST](https://medmnist.com/)** | Multi-Class (11) | 95.8 ([model](https://drive.google.com/file/d/18lAPYy4RfwWSd3lpYhfKOSIcuAILRlOr/view?usp=drive_link))| 96.6 ([model](https://drive.google.com/file/d/1yOkNU3-WC1zBf_uPligWHmUpxUrsuZ1U/view?usp=drive_link))| 96.9 ([model](https://drive.google.com/file/d/1xFtcQMnkfgEmWtaWYNgqBFM5jvw9G3RU/view?usp=drive_link))| 97.3 ([model](https://drive.google.com/file/d/1D9XIKdJmbUbvzrKXCzXxF4nXK6RJuDfh/view?usp=sharing))|
-| **[OrganCMNIST](https://medmnist.com/)** | Multi-Class (11) | 93.5 ([model](https://drive.google.com/file/d/1Rs_yH-iL2m7SXJ4X0Cyu22QQJCWp7N_a/view?usp=drive_link))| 95.0 ([model](https://drive.google.com/file/d/1d0nhYmsUVzMKul5F7pY2Tpu6eEsQd3g0/view?usp=drive_link))| 95.3 ([model](https://drive.google.com/file/d/1Qk43YyXdJrcO9OFJc1aY-E6VPefcoCih/view?usp=drive_link))| 96.1 ([model](https://drive.google.com/file/d/1jpPTbcy0ztZxo9XshfU_J0TiRV26RwFC/view?usp=sharing))|
-| **[OrganSMNIST](https://medmnist.com/)** | Multi-Class (11) | 82.4 ([model](https://drive.google.com/file/d/17yvqiBt57QUQJNxpQSL-ddke-pBEytxo/view?usp=drive_link))| 83.9 ([model](https://drive.google.com/file/d/1bq_g2EstVUCo5Heb_ulRV4pL67WHIFJ1/view?usp=drive_link))| 84.4 ([model](https://drive.google.com/file/d/10NGAdpeo5hj2rqtpyAl80jGKqdmMshtv/view?usp=drive_link))| 85.1 ([model](https://drive.google.com/file/d/1kWdjz_WxCmfSM3uSIs40bYKtgt7jYyFF/view?usp=sharing))|
-| **[PAD-UFES-20](https://data.mendeley.com/datasets/zr7vgbcyr2/1)** | Multi-Class (6) | 63.6 ([model](https://drive.google.com/file/d/1geL0CJoAUlR6smifzU-K9JOPUsJjrcOf/view?usp=drive_link))| |
-| **[ISIC2018](https://challenge.isic-archive.com/data/)** | Multi-Class (7) | 77.1 ([model](https://drive.google.com/file/d/170V8I-Ghmvl8kj-BtGuTkC1u9LfTC6Nx/view?usp=drive_link))|
-| **[CPN X-ray](https://data.mendeley.com/datasets/dvntn9yhd2/1)** | Multi-Class (3) | |  95.3 ([model](https://drive.google.com/file/d/1S3prrvtcBeNAeiGjtxlwsNYP45S4Y-_3/view?usp=drive_link))|
-| **[Kvasir](https://datasets.simula.no/kvasir/)** | Multi-Class (8) |  |82.8 ([model](https://drive.google.com/file/d/1T5OSt9ngHLx3er3KPNGtKTiKsfk14tsD/view?usp=drive_link))| |
-| **[Fetal-Planes-DB](https://zenodo.org/records/3904280)** | Multi-Class (6) | | |  95.3 ([model](https://drive.google.com/file/d/16bWPHWGQxvq_ynVYnRRfhANNMNlFx9O1/view?usp=drive_link))|
+All settings live in [`configs/default.yaml`](configs/default.yaml). Every script accepts `--config`, `--datasets`, `--results-dir` and `--impl`.
 
-## License
-MedViT is released under the [MIT License](LICENSE).
+| Step | Command | Output |
+|---|---|---|
+| 0. Reproduce the baseline | `python scripts/00_smoke_test.py` | `results/smoke_test.csv` (accuracy vs. README, clean balanced error vs. the authors' MedMNIST-C JSON) |
+| 1. Tune on validation | `python scripts/01_tune.py` | `results/summary_val.csv`, `results/selection.json` |
+| 2. Evaluate on test | `python scripts/02_evaluate.py` | `results/summary_test.csv`, `results/preds/…` |
+| 3. Analyse | `python scripts/03_analyze.py` | `results/analysis/table*.{md,csv}`, `fig*.png`, `key_numbers.md` |
+| 4. Grad-CAM | `python scripts/04_gradcam.py` | `results/analysis/fig6_gradcam_*.png` |
+| 5. Check the filter | `python scripts/05_validate_filter.py skimage` (and `export` / `compare` for MATLAB) | `results/validate_*.csv` |
 
-💖🌸 If you find my GitHub repository useful, please consider giving it a star!🌟  
+`--synthetic` runs any step on fake data with an untrained tiny CNN (no downloads, CPU-friendly) to test the pipeline.
+
+---
+
+## Which model code? (read this before step 0)
+
+The released MedViTV2 checkpoints (August 2025) were trained with the **original** `MedViT.py` (commit `8773791`), whose LFP blocks use NATTEN 0.17 neighborhood attention **with relative positional bias** and pass features to attention with `x.reshape(b, h, w, c)`. The repository's **current** `MedViT.py` (commit `8891a5c`, Oct 2026) targets NATTEN ≥ 0.20, which has no positional bias, and uses `permute`. Loading the released weights into the current code silently drops the `attn.rpb` tensors and changes what the attention computes.
+
+`model.impl` in the config selects the code path:
+
+* **`legacy-torch` (default):** `despeckle/legacy_attention.py` re-implements NATTEN 0.17's 2D neighborhood attention (with positional bias) in plain PyTorch and restores the original LFP forward pass. Runs the released weights as trained on any PyTorch install; NATTEN is not needed. Unit-tested against a loop transcription of NATTEN's kernels and against NATTEN 0.21; the smoke test checks the published accuracy end to end.
+* `legacy-natten`: the original file with NATTEN 0.17 (`git show 8773791:MedViT.py > MedViT_legacy.py`, then torch 2.5 + `natten==0.17.3` wheels from shi-labs.com).
+* `current`: the repository's current file with NATTEN ≥ 0.20 (expect lower accuracy with the released weights; the loader reports the dropped keys).
+
+---
+
+## Method details
+
+**Filter** ([`despeckle/nlm.py`](despeckle/nlm.py)). Noise model u = v + v^γ η. Pearson distance between the block around x_i and a candidate block B_j (paper, Eq. 11): d_P = Σ_p (u_p(B_i) − u_p(B_j))² / u_p(B_j)^{2γ}; weights w = exp(−d_P/h²)/Z. γ = 0 gives standard blockwise NL-means, so the baseline and the speckle-aware filter share one implementation and differ only in the noise model.
+
+| Setting | Value | Source |
+|---|---|---|
+| Search window | 11×11 (M = 5) | paper, phantom experiments |
+| Block | 5×5 (α = 2) | paper, phantom experiments |
+| Block preselection | μ1 = 0.6 on block means | paper, real-data value |
+| Aggregation | blockwise, step n = 1 (every pixel is a block centre; overlapping estimates averaged) | paper uses n = 2 only as a speed-up |
+| Self weight | max of the other weights | standard NL-means convention |
+| Intensity scale | 0–255; (u + 1)^{2γ} in the denominator | paper / MATLAB package |
+| h | h = β · h_ref(γ), h_ref = √(2P σ²v^{2−2γ}) with v = 100, σ = 0.2; β ∈ {0.25, 0.5, 0.75, 1, 1.5, 2, 4} | puts one grid on every γ; h_ref(0.5) = 14.1 lies in the paper's range (12–16) |
+
+The GPU version loops over the (2M+1)² offsets, computes every block distance with a box filter, and aggregates the overlapping block estimates in a second pass. `tests/test_nlm.py::test_matches_loop_reference` checks it against a pixel-by-pixel loop transcription of the paper's equations (blockwise and pixelwise, γ ∈ {0, 0.5, 1}, with and without preselection).
+
+**Corruption** ([`despeckle/corruption.py`](despeckle/corruption.py)). We call the official `medmnistc` speckle corruptor and follow its recipe (grey → RGB → corrupt → grey), seeding each image from (dataset, split, index, severity, repeat). MedMNIST-C speckle is u = clip(v + v·n) per RGB channel, so after conversion to grey it is still multiplicative (γ = 1) with std ≈ 0.668c.
+
+**Statistics** ([`despeckle/analysis.py`](despeckle/analysis.py), [`despeckle/metrics.py`](despeckle/metrics.py)). Images are the bootstrap unit (all severities and noise seeds of an image are resampled together). Paired differences use the same resampled images for both methods; p-values are Holm-corrected within each dataset. McNemar (accuracy) and DeLong (AUC, binary tasks) are reported per (severity, seed) as the median p-value and the number of significant conditions.
+
+## Validating against the authors' MATLAB package
+
+```bash
+python scripts/05_validate_filter.py export --n 5 --severity 3      # writes PNGs to results/matlab_validation/input/
+# In MATLAB: run SpeckleRemoval.m (OBNLMpackage.zip from Coupé's website) on each *_s3.png and save each output
+# in results/matlab_validation/matlab_out with the suffix _matlab.png, using the same parameters as below.
+python scripts/05_validate_filter.py compare --matlab-dir results/matlab_validation/matlab_out --gamma 0.5 --h 14.1 --search-radius 5 --patch-radius 2
+```
+The authors note that the MATLAB version differs from the C++ code used in the paper, so expect close agreement rather than identical pixels.
+
+## Data and privacy
+
+MedMNIST+ images are downloaded at run time into `data/` (git-ignored); no images are committed except figures generated from public MedMNIST test images. MedMNIST is released under CC BY 4.0 (check each source dataset's licence at medmnist.com before publishing figures).
+
+## Repository layout
+
+```
+despeckle/            nlm.py (Bayesian NL-means), filters.py, corruption.py, data.py,
+                      legacy_attention.py, model.py, metrics.py, runner.py, analysis.py
+scripts/              00_smoke_test … 05_validate_filter
+tests/                unit tests (filter vs. loop reference, NATTEN equivalence, corruption recipe, statistics)
+configs/default.yaml  every experimental setting
+notebooks/            Colab notebook (main deliverable)
+results/              outputs: analysis/ holds the reported tables and figures (predictions are git-ignored)
+```
 
 ## References
-* [FasterKAN](https://github.com/AthanasiosDelis/faster-kan)
-* [Natten](https://github.com/SHI-Labs/NATTEN)
-* [MedViTV1](https://github.com/Omid-Nejati/MedViT)
-  
-## Citation
-```bibtex
-@article{manzari2025medical,
-  title={Medical image classification with KAN-integrated transformers and dilated neighborhood attention},
-  author={Manzari, Omid Nejati and Asgariandehkordi, Hojat and Koleilat, Taha and Xiao, Yiming and Rivaz, Hassan},
-  journal={Applied Soft Computing},
-  pages={114045},
-  year={2025},
-  publisher={Elsevier}
-}
-@article{manzari2023medvit,
-  title={MedViT: a robust vision transformer for generalized medical image classification},
-  author={Manzari, Omid Nejati and Ahmadabadi, Hamid and Kashiani, Hossein and Shokouhi, Shahriar B and Ayatollahi, Ahmad},
-  journal={Computers in Biology and Medicine},
-  volume={157},
-  pages={106791},
-  year={2023},
-  publisher={Elsevier}
-}
 
-```
+1. P. Coupé, P. Hellier, C. Kervrann, C. Barillot, "Nonlocal means-based speckle filtering for ultrasound images," *IEEE Trans. Image Processing*, 18(10):2221–2229, 2009.
+2. O. N. Manzari et al., "Medical image classification with KAN-integrated transformers and dilated neighborhood attention," *Applied Soft Computing*, 2025.
+3. A. Buades, B. Coll, J.-M. Morel, "A non-local algorithm for image denoising," CVPR, 2005.
+4. F. Di Salvo, S. Doerrich, C. Ledig, "MedMNIST-C: Comprehensive benchmark and improved classifier robustness by simulating realistic image corruptions," arXiv:2406.17536, 2024.
+5. J. Yang et al., "MedMNIST v2: A large-scale lightweight benchmark for 2D and 3D biomedical image classification," *Scientific Data*, 2023.
+6. E. R. DeLong, D. M. DeLong, D. L. Clarke-Pearson, "Comparing the areas under two or more correlated ROC curves," *Biometrics*, 1988; X. Sun, W. Xu, "Fast implementation of DeLong's algorithm," *IEEE Signal Processing Letters*, 2014.
+7. W. Al-Dhabyani et al., "Dataset of breast ultrasound images," *Data in Brief*, 2020.
